@@ -27,8 +27,10 @@ contract OperationTest is Setup {
         assertEq(strategy.minAuctionPriceBps(), 9_500);
         assertEq(strategy.maxAuctionAmount(), type(uint256).max);
         assertEq(strategy.maxGasPriceToTend(), 200 * 1e9);
-        assertEq(strategy.bufferPercentage(), 1.15e18);
+        assertEq(strategy.bufferPercentage(), 1.05e18);
         assertTrue(strategy.AUCTION() != address(0));
+        assertEq(IAuction(strategy.AUCTION()).stepDuration(), 12);
+        assertEq(IAuction(strategy.AUCTION()).stepDecayRate(), 20);
         assertEq(strategy.COLL(), tokenAddrs["WETH"]);
         assertEq(strategy.SP(), stabilityPool);
         assertEq(strategy.COLL_PRICE_ORACLE(), collateralPriceOracle);
@@ -479,11 +481,11 @@ contract OperationTest is Setup {
         // Check auction starting price
         (uint256 _price,) = IPriceFeed(strategy.COLL_PRICE_ORACLE()).fetchPrice();
         uint256 _toAuctionPrice = _availableToAuction * _price / 1e18;
-        uint256 _expectedStartingPrice = _toAuctionPrice * 115 / 100 / 1e18;
+        uint256 _expectedStartingPrice = _toAuctionPrice * 105 / 100;
         assertEq(IAuction(strategy.AUCTION()).startingPrice(), _expectedStartingPrice);
 
         // Check auction price
-        uint256 _expectedPrice = _expectedStartingPrice * 1e36 / _availableToAuction;
+        uint256 _expectedPrice = _expectedStartingPrice * 1e18 / _availableToAuction;
         assertApproxEq(IAuction(strategy.AUCTION()).price(strategy.COLL()), _expectedPrice, 1);
 
         // Add 5% bonus
@@ -528,7 +530,7 @@ contract OperationTest is Setup {
 
         assertTrue(auction.isActive(coll));
         assertEq(auction.available(coll), _amount * 2);
-        assertApproxEqAbs(auction.startingPrice(), startingPriceBefore * 2, 1);
+        assertApproxEqAbs(auction.startingPrice(), startingPriceBefore * 2, 2);
     }
 
     function test_tendAfterCollateralGain_cappedByMaxAuctionAmount(
@@ -687,6 +689,87 @@ contract OperationTest is Setup {
         assertEq(auction.available(coll), 0);
     }
 
+    function test_tendDeadAuctionAndKickBiggerOne(
+        uint256 _amount,
+        uint256 _multiplier
+    ) public {
+        _amount = bound(_amount, minFuzzAmount, maxFuzzAmount / 1000);
+        _multiplier = bound(_multiplier, 2, 1000);
+
+        address coll = strategy.COLL();
+        IAuction auction = IAuction(strategy.AUCTION());
+
+        // Airdrop enough collateral rewards to kick a new auction
+        airdrop(ERC20(coll), address(strategy), _amount);
+
+        // Kick it
+        vm.prank(keeper);
+        strategy.tend();
+
+        assertTrue(auction.isActive(coll));
+        assertEq(auction.available(coll), _amount);
+
+        // Skip enough time such that price is too low
+        skip(1 hours);
+
+        // Auction ended unsold, and was never settled
+        assertFalse(auction.isActive(coll));
+        assertGt(auction.kicked(coll), 0);
+        assertEq(ERC20(coll).balanceOf(address(auction)), _amount);
+
+        // Airdrop a much bigger lot
+        airdrop(ERC20(coll), address(strategy), _amount * _multiplier);
+
+        // Kick both lots
+        vm.prank(keeper);
+        strategy.tend();
+
+        assertTrue(auction.isActive(coll));
+        assertEq(auction.available(coll), _amount * (_multiplier + 1));
+    }
+
+    function test_tendCowFilledAuctionAndKickBiggerOne(
+        uint256 _amount,
+        uint256 _multiplier
+    ) public {
+        _amount = bound(_amount, minFuzzAmount, maxFuzzAmount / 1000);
+        _multiplier = bound(_multiplier, 2, 1000);
+
+        address coll = strategy.COLL();
+        IAuction auction = IAuction(strategy.AUCTION());
+
+        // Airdrop enough collateral rewards to kick a new auction
+        airdrop(ERC20(coll), address(strategy), _amount);
+
+        // Kick it
+        vm.prank(keeper);
+        strategy.tend();
+
+        assertTrue(auction.isActive(coll));
+        assertEq(auction.available(coll), _amount);
+
+        // Fill auction without a take, like a CoW order does
+        vm.prank(address(auction));
+        ERC20(coll).transfer(address(420), _amount);
+
+        // Skip enough time such that price is too low
+        skip(1 hours);
+
+        // Auction ended, and was never settled
+        assertFalse(auction.isActive(coll));
+        assertGt(auction.kicked(coll), 0);
+
+        // Airdrop a much bigger lot
+        airdrop(ERC20(coll), address(strategy), _amount * _multiplier);
+
+        // Kick the new lot
+        vm.prank(keeper);
+        strategy.tend();
+
+        assertTrue(auction.isActive(coll));
+        assertEq(auction.available(coll), _amount * _multiplier);
+    }
+
     function test_kickAuction_oracleDown(
         uint256 _airdropAmount
     ) public {
@@ -706,12 +789,12 @@ contract OperationTest is Setup {
 
         // Check auction starting price
         uint256 _toAuctionPrice = _airdropAmount * _price / 1e18;
-        uint256 _expectedStartingPrice = (_toAuctionPrice * (115 * 200) / 100) / 1e18;
+        uint256 _expectedStartingPrice = _toAuctionPrice * (105 * 200) / 100;
         assertEq(IAuction(strategy.AUCTION()).startingPrice(), _expectedStartingPrice);
 
         // Check auction price
         uint256 _availableToAuction = IAuction(strategy.AUCTION()).available(strategy.COLL());
-        uint256 _expectedPrice = _expectedStartingPrice * 1e36 / _availableToAuction;
+        uint256 _expectedPrice = _expectedStartingPrice * 1e18 / _availableToAuction;
         assertApproxEq(IAuction(strategy.AUCTION()).price(strategy.COLL()), _expectedPrice, 1);
     }
 
@@ -734,12 +817,12 @@ contract OperationTest is Setup {
 
         // Check auction starting price
         uint256 _toAuctionPrice = _airdropAmount * _price / 1e18;
-        uint256 _expectedStartingPrice = (_toAuctionPrice * (115 * 200) / 100) / 1e18;
+        uint256 _expectedStartingPrice = _toAuctionPrice * (105 * 200) / 100;
         assertEq(IAuction(strategy.AUCTION()).startingPrice(), _expectedStartingPrice);
 
         // Check auction price
         uint256 _availableToAuction = IAuction(strategy.AUCTION()).available(strategy.COLL());
-        uint256 _expectedPrice = _expectedStartingPrice * 1e36 / _availableToAuction;
+        uint256 _expectedPrice = _expectedStartingPrice * 1e18 / _availableToAuction;
         assertApproxEq(IAuction(strategy.AUCTION()).price(strategy.COLL()), _expectedPrice, 1);
 
         // Skip to the end of the auction

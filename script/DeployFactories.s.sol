@@ -17,7 +17,7 @@ contract DeployFactories is Script {
     address private constant KEEPER = 0x604e586F17cE106B64185A7a0d2c1Da5bAce711E; // yHaaS mainnet
     address private constant EMERGENCY_ADMIN = 0x16388463d60FFE0661Cf7F1f31a7D658aC790ff7; // SMS mainnet
     address private constant PERFORMANCE_FEE_RECIPIENT = 0x5A74Cb32D36f2f517DB6f7b0A0591e09b22cDE69; // Accountant
-    address private constant AUCTION_FACTORY = 0xbA7FCb508c7195eE5AE823F37eE2c11D7ED52F8e; // 1.0.4 Auction Factory
+    address private constant AUCTION_FACTORY = 0x55B3830B4D85e6868c73f00A2e857e9AdbF89568; // 1.0.5 Auction Factory
 
     function run() external {
         uint256 _privateKey = vm.envUint("DEPLOYER_PRIVATE_KEY");
