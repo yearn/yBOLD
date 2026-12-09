@@ -93,7 +93,7 @@ contract ZapperTest is Setup {
         address _notSMS
     ) external {
         vm.assume(_amount > minFuzzAmount && _amount < maxFuzzAmount);
-        vm.assume(_receiver != address(0) && _notSMS != zapper.SMS());
+        vm.assume(_receiver != address(0) && _receiver != address(zapper) && _notSMS != zapper.SMS());
 
         ERC20 _asset = ERC20(tokenAddrs["YFI"]);
         airdrop(_asset, address(zapper), _amount);
