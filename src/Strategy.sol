@@ -110,7 +110,7 @@ contract LiquityV2SPStrategy is BaseHealthCheck {
 
         minAuctionPriceBps = 9_500; // 95%
         maxAuctionAmount = type(uint256).max;
-        maxGasPriceToTend = 200 * 1e9;
+        maxGasPriceToTend = 500 * 1e9;
         bufferPercentage = MIN_BUFFER_PERCENTAGE;
         dustThreshold = MIN_DUST_THRESHOLD;
     }

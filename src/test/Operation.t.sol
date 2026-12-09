@@ -26,7 +26,7 @@ contract OperationTest is Setup {
         assertTrue(strategy.openDeposits());
         assertEq(strategy.minAuctionPriceBps(), 9_500);
         assertEq(strategy.maxAuctionAmount(), type(uint256).max);
-        assertEq(strategy.maxGasPriceToTend(), 200 * 1e9);
+        assertEq(strategy.maxGasPriceToTend(), 500 * 1e9);
         assertEq(strategy.bufferPercentage(), 1.05e18);
         assertTrue(strategy.AUCTION() != address(0));
         assertEq(IAuction(strategy.AUCTION()).stepDuration(), 12);
