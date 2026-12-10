@@ -18,7 +18,7 @@ contract DeployStrategies is Script {
     address public constant VAULT = 0x9F4330700a36B29952869fac9b33f45EEdd8A3d8; // yBOLD
     address private constant SMS = 0x16388463d60FFE0661Cf7F1f31a7D658aC790ff7; // sms mainnet
 
-    StrategyFactory public constant STRATEGY_FACTORY = StrategyFactory(0xbf7A38C6de0831916301B8dD09BD72FBd0C547D1);
+    StrategyFactory public constant STRATEGY_FACTORY = StrategyFactory(0xEc63660B8F417F90135DF4Fa923F2B862E7fBa2d);
 
     function run() external {
         vm.startBroadcast(vm.envUint("DEPLOYER_PRIVATE_KEY"));
@@ -58,3 +58,7 @@ contract DeployStrategies is Script {
     }
 
 }
+
+// WETH Strategy deployed at:  0xd5C19ca24191419dF37273BfC37B0C47D61f14dB
+// wstETH Strategy deployed at:  0x93b0B74e7b44293e3935dEf9C26B5689674021de
+// rETH Strategy deployed at:  0x3B8214d12fd913e629BA6Ff593efecA449E29647
