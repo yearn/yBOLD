@@ -36,7 +36,7 @@ contract PassThroughAccountantTest is Setup {
         // Start with nothing left to book or collect
         vm.startPrank(TKS);
         VAULT.process_report(address(SP_STRATEGY));
-        accountant.distribute();
+        accountant.report(address(0), 0, 0);
         STAKER.report();
         vm.stopPrank();
     }
@@ -89,27 +89,26 @@ contract PassThroughAccountantTest is Setup {
         assertApproxEqRel(asset.balanceOf(user), _amount, 1e9, "!redeem"); // 1e9 is 0.0000001%
     }
 
-    function test_topUpAfterLoss(
-        uint256 _lossBps
-    ) public {
-        lose(_lossBps);
-
-        // BOLD sent straight to the vault isn't charged, so it brings the price back
-        airdrop(asset, address(VAULT), VAULT.totalSupply() - VAULT.totalAssets());
-        vm.prank(SMS);
-        VAULT.process_report(address(VAULT));
-
-        assertEq(VAULT.pricePerShare(), 1 ether, "!pps");
-        assertEq(VAULT.balanceOf(address(accountant)), 0, "!fees");
-    }
-
-    function test_report_notVault(
+    function test_lastFeesAfterReplacement(
+        uint256 _amount,
         address _caller
     ) public {
-        vm.assume(_caller != address(VAULT));
+        _amount = bound(_amount, 1 ether, 1_000_000 ether);
+
+        uint256 _fees = earn(_amount);
+
+        address _previousAccountant = accountant.PREVIOUS_ACCOUNTANT();
+        vm.prank(TIMELOCK);
+        VAULT.set_accountant(_previousAccountant);
+
+        // The vault doesn't call our accountant anymore, but anyone can
         vm.prank(_caller);
-        vm.expectRevert("!vault");
-        accountant.report(address(SP_STRATEGY), 1 ether, 0);
+        accountant.report(address(0), 0, 0);
+        assertEq(VAULT.balanceOf(address(accountant)), 0, "!fees");
+
+        vm.prank(TKS);
+        (uint256 _profit,) = STAKER.report();
+        assertEq(_profit, _fees, "!profit");
     }
 
     // Take away part of the vault's position in the strategy, and book the loss
@@ -147,7 +146,7 @@ contract PassThroughAccountantTest is Setup {
 
         vm.startPrank(TKS);
         VAULT.process_report(address(SP_STRATEGY));
-        assertEq(VAULT.balanceOf(address(accountant)), 0, "!distribute");
+        assertEq(VAULT.balanceOf(address(accountant)), 0, "!passed on");
         (uint256 _profit,) = STAKER.report();
         vm.stopPrank();
 
