@@ -12,7 +12,7 @@ import {StrategyFactory} from "../src/StrategyFactory.sol";
 import "forge-std/Script.sol";
 
 // ---- Usage ----
-// forge script script/DeployStrategies.s.sol:DeployStrategies --verify --legacy --etherscan-api-key $KEY --rpc-url $RPC_URL --broadcast
+// forge script script/DeployStrategies.s.sol:DeployStrategies --verify -g 150 --slow --etherscan-api-key $KEY --rpc-url $RPC_URL --broadcast
 
 contract DeployStrategies is Script {
 
