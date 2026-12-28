@@ -120,9 +120,10 @@ contract LiquityV2SPStrategy is BaseHealthCheck {
     // ===============================================================
 
     /// @notice Check if there are collateral gains to claim from the Stability Pool
+    /// @dev Depositing moves the gain to `stashedColl`, so both count
     /// @return True if there are collateral gains to claim
     function isCollateralGainToClaim() public view returns (bool) {
-        return SP.getDepositorCollGain(address(this)) > dustThreshold;
+        return SP.getDepositorCollGain(address(this)) + SP.stashedColl(address(this)) > dustThreshold;
     }
 
     /// @notice Estimated total assets held by the strategy

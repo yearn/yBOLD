@@ -501,6 +501,45 @@ contract OperationTest is Setup {
         assertGt(strategy.estimatedTotalAssets(), _estimatedTotalAssetsBefore);
     }
 
+    function test_tendAfterCollateralGain_depositBeforeTend(
+        uint256 _amount,
+        uint256 _newDeposit
+    ) public {
+        _amount = bound(_amount, minFuzzAmount, maxFuzzAmount);
+        _newDeposit = bound(_newDeposit, 1, maxFuzzAmount);
+
+        // Deposit into strategy
+        mintAndDepositIntoStrategy(strategy, user, _amount);
+
+        // Earn Collateral, lose principal
+        simulateCollateralGain();
+
+        IStabilityPool _stabilityPool = IStabilityPool(strategy.SP());
+        uint256 _expectedCollateralGain = _stabilityPool.getDepositorCollGain(address(strategy));
+        vm.assume(_expectedCollateralGain > strategy.dustThreshold());
+
+        // A new deposit moves the gain to `stashedColl`
+        mintAndDepositIntoStrategy(strategy, user, _newDeposit);
+        assertEq(_stabilityPool.getDepositorCollGain(address(strategy)), 0);
+        assertEq(_stabilityPool.stashedColl(address(strategy)), _expectedCollateralGain);
+
+        // We still see it
+        assertTrue(strategy.isCollateralGainToClaim());
+        (bool trigger,) = strategy.tendTrigger();
+        assertTrue(trigger);
+
+        // Claim it and kick the auction
+        vm.prank(keeper);
+        strategy.tend();
+
+        assertEq(_stabilityPool.stashedColl(address(strategy)), 0);
+        assertEq(ERC20(strategy.COLL()).balanceOf(strategy.AUCTION()), _expectedCollateralGain);
+
+        assertFalse(strategy.isCollateralGainToClaim());
+        (trigger,) = strategy.tendTrigger();
+        assertFalse(trigger);
+    }
+
     function test_tendActiveAuction(
         uint256 _amount
     ) public {
