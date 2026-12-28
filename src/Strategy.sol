@@ -52,7 +52,7 @@ contract LiquityV2SPStrategy is BaseHealthCheck {
     uint256 public constant ORACLE_DOWN_BUFFER_PCT_MULTIPLIER = 200; // 200x
 
     /// @notice Minimum buffer percentage for the auction starting price
-    uint256 public constant MIN_BUFFER_PERCENTAGE = WAD + 15e16; // 15%
+    uint256 public constant MIN_BUFFER_PERCENTAGE = WAD + 5e16; // 5%
 
     /// @notice Minimum `maxGasPriceToTend`
     uint256 public constant MIN_MAX_GAS_PRICE_TO_TEND = 50 * 1e9; // 50 gwei
@@ -105,10 +105,12 @@ contract LiquityV2SPStrategy is BaseHealthCheck {
         AUCTION = IAuctionFactory(_auctionFactory).createNewAuction(_asset);
         AUCTION.setGovernanceOnlyKick(true);
         AUCTION.enable(address(COLL));
+        AUCTION.setStepDuration(12);
+        AUCTION.setStepDecayRate(20); // 0.2% every 12s
 
         minAuctionPriceBps = 9_500; // 95%
         maxAuctionAmount = type(uint256).max;
-        maxGasPriceToTend = 200 * 1e9;
+        maxGasPriceToTend = 500 * 1e9;
         bufferPercentage = MIN_BUFFER_PERCENTAGE;
         dustThreshold = MIN_DUST_THRESHOLD;
     }
@@ -118,9 +120,10 @@ contract LiquityV2SPStrategy is BaseHealthCheck {
     // ===============================================================
 
     /// @notice Check if there are collateral gains to claim from the Stability Pool
+    /// @dev Depositing moves the gain to `stashedColl`, so both count
     /// @return True if there are collateral gains to claim
     function isCollateralGainToClaim() public view returns (bool) {
-        return SP.getDepositorCollGain(address(this)) > dustThreshold;
+        return SP.getDepositorCollGain(address(this)) + SP.stashedColl(address(this)) > dustThreshold;
     }
 
     /// @notice Estimated total assets held by the strategy
@@ -274,8 +277,8 @@ contract LiquityV2SPStrategy is BaseHealthCheck {
     ) internal override {
         if (isCollateralGainToClaim()) claim();
 
-        if (AUCTION.isActive(address(COLL))) {
-            if (AUCTION.available(address(COLL)) > 0) AUCTION.sweep(address(COLL));
+        if (AUCTION.kicked(address(COLL)) != 0) {
+            AUCTION.sweep(address(COLL));
             AUCTION.settle(address(COLL));
         }
 
@@ -289,7 +292,7 @@ contract LiquityV2SPStrategy is BaseHealthCheck {
             }
 
             // slither-disable-next-line divide-before-multiply
-            AUCTION.setStartingPrice(_available * _price / WAD * _bufferPercentage / WAD / WAD);
+            AUCTION.setStartingPrice(_available * _price / WAD * _bufferPercentage / WAD);
             AUCTION.setMinimumPrice(_price * minAuctionPriceBps / MAX_BPS);
 
             COLL.safeTransfer(address(AUCTION), _toAuction);

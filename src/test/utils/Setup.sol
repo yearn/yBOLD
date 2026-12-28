@@ -52,7 +52,7 @@ contract Setup is ExtendedTest, IEvents {
     address public stabilityPool = address(0x5721cbbd64fc7Ae3Ef44A0A3F9a790A9264Cf9BF); // WETH Stability Pool
     address public collateralPriceOracle = address(0xCC5F8102eb670c89a4a3c567C13851260303c24F); // Liquity WETH Price Oracle
     address public collateralChainlinkPriceOracle = address(0x5f4eC3Df9cbd43714FE2740f5E3616155c5b8419); // Chainlink ETH/USD
-    address public auctionFactory = address(0x6c2A7584aB3f3B46f93bEb3645205CE71F123B44); // Newest Auction Factory
+    address public auctionFactory = address(0x55B3830B4D85e6868c73f00A2e857e9AdbF89568); // 1.0.5 Auction Factory
 
     // Address of the real deployed Factory
     address public factory;
@@ -69,7 +69,7 @@ contract Setup is ExtendedTest, IEvents {
     uint256 public profitMaxUnlockTime = 10 days;
 
     function setUp() public virtual {
-        uint256 _blockNumber = 24_707_592; // Caching for faster tests
+        uint256 _blockNumber = 26_590_000; // Caching for faster tests
         vm.selectFork(vm.createFork(vm.envString("ETH_RPC_URL"), _blockNumber));
 
         _setTokenAddrs();

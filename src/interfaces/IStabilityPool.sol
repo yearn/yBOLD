@@ -14,6 +14,9 @@ interface IStabilityPool {
     function getDepositorCollGain(
         address _depositor
     ) external view returns (uint256);
+    function stashedColl(
+        address _depositor
+    ) external view returns (uint256);
     function getTotalBoldDeposits() external view returns (uint256);
     function activePool() external view returns (address);
     function getDepositorYieldGain(

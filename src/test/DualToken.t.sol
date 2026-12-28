@@ -302,7 +302,7 @@ contract DualTokenTest is Setup {
         address _user
     ) public {
         vm.assume(_amount > minFuzzAmount && _amount < maxFuzzAmount);
-        vm.assume(_user != address(0) && _user != address(vault));
+        vm.assume(_user != address(0) && _user != address(vault) && _user != address(strategy));
 
         airdrop(asset, _user, _amount);
 

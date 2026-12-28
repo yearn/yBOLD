@@ -10,11 +10,16 @@ interface IAuction {
     function isActive(
         address _token
     ) external view returns (bool);
+    function kicked(
+        address _token
+    ) external view returns (uint256);
     function price(
         address _from
     ) external view returns (uint256);
     function minimumPrice() external view returns (uint256);
     function startingPrice() external view returns (uint256);
+    function stepDuration() external view returns (uint256);
+    function stepDecayRate() external view returns (uint256);
     function kick(
         address _token
     ) external returns (uint256);
@@ -26,6 +31,12 @@ interface IAuction {
     ) external;
     function setStartingPrice(
         uint256 _startingPrice
+    ) external;
+    function setStepDuration(
+        uint256 _stepDuration
+    ) external;
+    function setStepDecayRate(
+        uint256 _stepDecayRate
     ) external;
     function enable(
         address _from
