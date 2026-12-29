@@ -6,6 +6,10 @@ You will only need to override the three functions in Strategy.sol of `_deployFu
 
 For a more complete overview of how the Tokenized Strategies work please visit the [TokenizedStrategy Repo](https://github.com/yearn/tokenized-strategy).
 
+## yBOLD Accountant migration
+
+The [migration guide](script/AccountantMigration.md) explains the loss-recovery fee fix, the Foundry deployment, the two RoboWoofy timelock transactions and the keeper update for st-yBOLD. It includes the fork tests, post-migration checks and rollback steps.
+
 ## How to start
 
 ### Requirements

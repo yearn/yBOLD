@@ -186,15 +186,18 @@ contract Accountant {
                 require(gain <= (strategyParams.current_debt * (fee.maxGain)) / MAX_BPS, "too much gain");
             }
 
-            // 100% performance fee
-            totalFees = gain;
-
-            // Only take fee if there's no loss.
+            // Recover the shortfall to 1:1 before charging the 100% performance fee.
             uint256 supply = vault.totalSupply();
             uint256 assets = vault.totalAssets();
             if (assets < supply) {
                 uint256 needed = supply - assets;
-                totalFees = gain < needed ? 0 : gain - needed;
+                if (gain > needed) {
+                    // VaultV3 converts fees to shares at the pre-report PPS, rounding UP.
+                    // Round DOWN here so it can mint at most (gain - needed) shares.
+                    totalFees = Math.mulDiv(gain - needed, assets, supply);
+                }
+            } else {
+                totalFees = gain;
             }
         } else {
             // If we are skipping the healthcheck this report
@@ -403,6 +406,13 @@ contract Accountant {
         address token,
         uint256 amount
     ) public virtual onlyFeeManagerOrRecipient {
+        _distribute(token, amount);
+    }
+
+    function _distribute(
+        address token,
+        uint256 amount
+    ) internal {
         ERC20(token).safeTransfer(feeRecipient, amount);
 
         emit DistributeRewards(token, amount);
